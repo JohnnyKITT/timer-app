@@ -1,0 +1,14 @@
+/* Screens core: the few rules every app shares. The one-at-a-time engine's two cross-fading layers, and controls
+   that hide when idle (mark them .screens-chrome; screen.js sets .screens-idle on <html>).
+   (Claude Sonnet 5.5, 2026-12-03; DS-9) */
+.screens-layer {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+  opacity: 0; transition: opacity 1.2s ease-in-out;
+}
+.screens-layer.is-on { opacity: 1; }
+.screens-chrome { transition: opacity .4s ease; }
+.screens-idle .screens-chrome { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .screens-layer, .screens-chrome { transition: none; }
+}

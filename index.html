@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<!-- The Timer App on the Screens core (merge step 2). For professional use: it links to no other app, and its build
+     carries no other app (Andy, 2026-12-03). Runs served from a site (www.thekenweb.com/timer) or opened from a file
+     inside another app's folder. Settings open in a panel beside the screen, so every change is seen
+     as it is made (the old settings.php had a preview frame and an Apply button). (Claude Sonnet 5.5, 2026-12-03) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timer App</title>
+<link rel="stylesheet" href="core/core.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="stage" aria-hidden="true"></div>
+<img id="logo-left" class="logo" alt="" hidden>
+<img id="logo-right" class="logo" alt="" hidden>
+
+<div id="clock" data-position="middle"><span id="clock-time"></span><span id="clock-ampm"></span></div>
+
+<div id="countdown" data-position="middle" hidden>
+  <button id="countdown-time" type="button" aria-label="Pause or go on"></button>
+  <button id="countdown-close" type="button" aria-label="Stop the timer">×</button>
+</div>
+
+<div id="buttons">
+  <button class="add" type="button" data-minutes="1">+1</button>
+  <button class="add" type="button" data-minutes="5">+5</button>
+  <button class="add" type="button" data-minutes="20">+20</button>
+  <button class="add" type="button" data-minutes="60">+60</button>
+  <button id="end-at" type="button">End @</button>
+  <button id="open-settings" type="button" aria-label="Settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
+</div>
+
+<div id="end-at-card" hidden>
+  <label for="end-at-time">End time</label>
+  <input id="end-at-time" type="time" step="60">
+  <div class="row">
+    <button id="end-at-cancel" type="button" class="quiet">Cancel</button>
+    <button id="end-at-set" type="button" class="go">Set</button>
+  </div>
+</div>
+
+<aside id="settings" hidden aria-label="Settings">
+  <header><h2>Settings</h2><button id="settings-close" type="button" class="go">Done</button></header>
+
+  <section>
+    <h3>Clock</h3>
+    <label class="field"><span>Timezone</span><select id="tz"></select></label>
+    <div class="pair">
+      <label class="field"><span>Clock position</span><select id="clock-pos" class="positions"></select></label>
+      <label class="field"><span>Timer position</span><select id="timer-pos" class="positions"></select></label>
+    </div>
+    <label class="check"><input id="show-clock" type="checkbox"> <span>Show the clock</span></label>
+    <label class="check"><input id="clock-backing" type="checkbox"> <span>Dark backing behind the clock</span></label>
+    <label class="check"><input id="timer-backing" type="checkbox"> <span>Dark backing behind the timer</span></label>
+  </section>
+
+  <section>
+    <h3>Background</h3>
+    <div class="pills" role="radiogroup" aria-label="Background">
+      <label><input type="radio" name="bg-mode" value="single"> <span>One picture</span></label>
+      <label><input type="radio" name="bg-mode" value="tag-rotate"> <span>Rotate a tag</span></label>
+    </div>
+    <div id="rotate-options" class="pair">
+      <label class="field"><span>Tag</span><select id="tag"></select></label>
+      <label class="field"><span>Order</span><select id="bg-order"><option value="ordered">In order</option><option value="random">Shuffled</option></select></label>
+      <label class="field"><span>Change every (seconds)</span><input id="bg-every" type="number" min="3" max="3600"></label>
+    </div>
+    <p class="note">Tap pictures to select them, then use the buttons below. Pictures you upload stay in this browser only.</p>
+    <div id="library" class="thumbs"></div>
+    <div class="row">
+      <button id="use-single" type="button" class="quiet">Use as the one picture</button>
+      <select id="assign-tag" aria-label="Tag to assign"></select>
+      <button id="assign" type="button" class="quiet">Add to tag</button>
+      <button id="unassign" type="button" class="quiet">Take out of tag</button>
+    </div>
+    <div class="row">
+      <button id="select-all" type="button" class="quiet">Select all</button>
+      <button id="select-none" type="button" class="quiet">Clear selection</button>
+      <input id="bg-file" type="file" accept="image/*" multiple hidden>
+      <button id="bg-upload" type="button" class="quiet">Upload pictures…</button>
+      <button id="bg-delete" type="button" class="quiet danger">Delete selected uploads</button>
+    </div>
+    <div class="row">
+      <input id="new-tag" type="text" placeholder="New tag" aria-label="New tag name">
+      <button id="add-tag" type="button" class="quiet">Add tag</button>
+    </div>
+    <div id="tag-chips" class="chips"></div>
+  </section>
+
+  <section>
+    <h3>Logos</h3>
+    <div class="pair">
+      <div>
+        <div class="row between"><b>Left</b><span>
+          <input id="logo-left-file" type="file" accept="image/*" hidden>
+          <button id="logo-left-upload" type="button" class="quiet">Upload</button>
+          <button id="logo-left-clear" type="button" class="quiet">None</button></span></div>
+        <div id="logos-left" class="thumbs small"></div>
+      </div>
+      <div>
+        <div class="row between"><b>Right</b><span>
+          <input id="logo-right-file" type="file" accept="image/*" hidden>
+          <button id="logo-right-upload" type="button" class="quiet">Upload</button>
+          <button id="logo-right-clear" type="button" class="quiet">None</button></span></div>
+        <div id="logos-right" class="thumbs small"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h3>Screen</h3>
+    <label class="check"><input id="awake" type="checkbox"> <span>Keep the screen on</span></label>
+    <button id="fullscreen" type="button" class="quiet">Full screen</button>
+  </section>
+
+  <footer id="build-info" class="note"></footer>
+</aside>
+
+<script src="vendor/nosleep.min.js"></script>
+<script src="core/screen.js"></script>
+<script src="core/time.js"></script>
+<script src="core/pictures.js"></script>
+<script src="core/engine-single.js"></script>
+<script src="pictures/list.js"></script>
+<script src="logos/list.js"></script>
+<script src="build-info.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
